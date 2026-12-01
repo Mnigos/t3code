@@ -13283,5 +13283,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Recherche de pull requests} completed {Pull requests recherchées} failed {Échec de la recherche de pull requests} declined {Recherche de pull requests refusée} stopped {Recherche de pull requests arrêtée} other {Recherche de pull requests}}",
   "0ab16faca23d31b4": "Joindre au chat",
   "5fa1bf9356566f49": "Ouvrez le chat d’où provient cette capture, puis réessayez.",
-  "fe58cbefbe807434": "Réessayez ou supprimez les téléversements de fichiers échoués avant de mettre ce prompt de côté"
+  "fe58cbefbe807434": "Réessayez ou supprimez les téléversements de fichiers échoués avant de mettre ce prompt de côté",
+  "303723730671d47f": "Saisissez un nom pour ce groupe.",
+  "20acb4ee219cb14f": "Un groupe portant ce nom existe déjà.",
+  "f2488fffb8e2b070": "Enregistrer la sélection comme groupe…",
+  "21f004cd2bb7d98a": "Groupe de projets : {group}",
+  "5b45aabc0bb871d4": "Renommer le groupe {group}",
+  "602021926efb3012": "Supprimer le groupe {group}",
+  "d939475f051fd766": "Travail",
+  "d4e5e2f92fc51ec5": "Renommer le groupe de projets",
+  "85e6b13f6a800a0f": "Enregistrer le groupe de projets",
+  "6e9dc076ac268371": "Un groupe filtre la barre latérale sur ses projets en un clic. Il est enregistré sur cet appareil.",
+  "e4c8d8802467786c": "Nom du groupe",
+  "e855123e90238a4d": "Supprimer le groupe"
 }

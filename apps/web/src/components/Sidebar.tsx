@@ -68,14 +68,7 @@ import {
   type OlderSettledScope,
 } from "@t3tools/client-runtime/state/threads";
 
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  PlusIcon,
-  SettingsIcon,
-} from "lucide-react";
+import { ChevronDownIcon, FolderIcon, FolderPlusIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -109,6 +102,13 @@ import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
+import {
+  ProjectScopeGroupDialog,
+  ProjectScopeGroupItem,
+  ProjectScopeRowIcon,
+  SaveProjectScopeGroupItem,
+  type ProjectScopeGroupEditor,
+} from "./sidebar/SidebarProjectScopeGroups";
 import {
   groupIconFallbacks,
   pickableProjectGroups,
@@ -195,7 +195,14 @@ import {
   buildBulkUnpinContextMenuItem,
   deleteSelectedThreadEntries,
   ADD_PROJECT_SCOPE_ITEM_VALUE,
+  canSaveProjectScopeGroup,
+  deleteProjectScopeGroup,
   filterSidebarProjectScopeItems,
+  findActiveProjectScopeGroup,
+  resolveProjectScopeGroupEntries,
+  SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE,
+  withProjectScopeGroupItems,
+  type ProjectScopeGroupEntry,
   firstValidTimestampMs,
   isSidebarNestedLinkClick,
   isTrailingDoubleClick,
@@ -892,19 +899,6 @@ function useSidebarLookups() {
   };
 }
 
-function ProjectScopeRowIcon(props: { isSelected: boolean; children: ReactNode }) {
-  return (
-    <span className="relative flex shrink-0">
-      {props.children}
-      {props.isSelected ? (
-        <span className="pointer-events-none absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full bg-primary ring-2 ring-popover">
-          <CheckIcon className="size-2 text-primary-foreground" strokeWidth={4} aria-hidden />
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
 function canOperateThreads(
   threads: ReadonlyArray<Pick<SidebarThreadSummary, "environmentId">>,
   triage = false,
@@ -1054,6 +1048,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
+  const savedProjectScopeGroups = useUiStateStore((store) => store.sidebarProjectScopeGroups);
+  const setSavedProjectScopeGroups = useUiStateStore((store) => store.setSidebarProjectScopeGroups);
+  const [projectScopeGroupEditor, setProjectScopeGroupEditor] =
+    useState<ProjectScopeGroupEditor | null>(null);
   const [projectScopeMenuState, dispatchProjectScopeMenu] = useReducer(
     reduceSidebarProjectScopeMenuState,
     { open: false, query: "" },
@@ -1144,6 +1142,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const chosenProjectGroups = scopeGroups.filter((project) =>
     chosenProjectScopeKeys.includes(project.projectKey),
   );
+  // A saved group skips its missing and archived projects the same way, and is
+  // listed again once one of them returns.
+  const scopeGroupKeys = new Set(scopeGroups.map((project) => project.projectKey));
+  const projectScopeGroupEntries = resolveProjectScopeGroupEntries(
+    savedProjectScopeGroups,
+    (keys) =>
+      resolveSidebarProjectScopeKeys({
+        groups: projectGroups,
+        keys,
+        settings: projectGroupingSettings,
+        canClearMissingScope: true,
+      }).filter((key) => scopeGroupKeys.has(key)),
+  );
   const chosenScopeProjectKeys =
     chosenProjectGroups.length === 0
       ? null
@@ -1220,18 +1231,35 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (item) => item.value,
     projectScopeMenuState.open,
   );
+  const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
+  const scopedGroupKeys = scopedProjectGroups.map((project) => project.projectKey);
+  const activeProjectScopeGroup = findActiveProjectScopeGroup(
+    projectScopeGroupEntries,
+    scopedGroupKeys,
+  );
+  const projectScopeGroupByItemValue = new Map(
+    projectScopeGroupEntries.map((entry) => [entry.itemValue, entry] as const),
+  );
+  const projectScopeMenuItems = withProjectScopeGroupItems(projectScopeItems, [
+    ...projectScopeGroupEntries.map((entry) => ({
+      value: entry.itemValue,
+      label: entry.group.name,
+    })),
+    ...(canSaveProjectScopeGroup(scopedGroupKeys, activeProjectScopeGroup)
+      ? [{ value: SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE, label: gt("Save selection as group…") }]
+      : []),
+  ]);
   const selectedProjectScopeItem =
     projectScopeKeys.length > 1
       ? null
       : (projectScopeItems.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
         projectScopeItems.find((item) => item.value === "all")!);
   const filteredProjectScopeItems = filterSidebarProjectScopeItems({
-    items: projectScopeItems,
+    items: projectScopeMenuItems,
     query: projectScopeMenuState.query,
     matches: (item, query) =>
       projectScopeFilter.contains(item, query, (candidate) => candidate.label),
   });
-  const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const threadSearch = useThreadSearch(
@@ -1301,6 +1329,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       openProjectSettings(projectGroup);
     },
   );
+  const openProjectScopeGroupRename = (entry: ProjectScopeGroupEntry) => {
+    suppressNextScopeChangeRef.current = true;
+    dispatchProjectScopeMenu({ type: "project-settings-opened" });
+    setProjectScopeGroupEditor({ id: entry.group.id, name: entry.group.name });
+  };
   const startThreadInProjectFolder = useStableCallback((group: SidebarProjectSnapshot) => {
     if (isMobile) setOpenMobile(false);
     const [entry] = buildSidebarProjectPickerEntries({
@@ -3141,6 +3174,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      <ProjectScopeGroupDialog
+        editor={projectScopeGroupEditor}
+        onEditorChange={setProjectScopeGroupEditor}
+      />
       <SidebarContent
         ref={sidebarContentRef}
         className="min-h-full"
@@ -3150,7 +3187,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               hasProjects={projectGroups.length > 0}
               projectScope={
                 <Combobox
-                  items={projectScopeItems}
+                  items={projectScopeMenuItems}
                   filteredItems={filteredProjectScopeItems}
                   autoHighlight
                   itemToStringLabel={(item) => item.label}
@@ -3176,6 +3213,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       openAddProjectCommandPalette();
                     } else if (item.value === "all") {
                       setProjectScopeKeys([]);
+                    } else if (item.value === SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE) {
+                      dispatchProjectScopeMenu({ type: "open-changed", open: false });
+                      setProjectScopeGroupEditor({ name: "", projectKeys: scopedGroupKeys });
+                    } else if (projectScopeGroupByItemValue.has(item.value)) {
+                      setProjectScopeKeys(
+                        projectScopeGroupByItemValue.get(item.value)!.group.projectKeys,
+                      );
                     } else if (
                       eventDetails.event instanceof MouseEvent &&
                       eventDetails.event.shiftKey
@@ -3192,13 +3236,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     render={
                       <SidebarHeaderIconButton
                         label={
-                          scopedProjectGroups.length > 0
-                            ? gt("Projects: {projects}", {
-                                projects: scopedProjectGroups
-                                  .map((project) => project.displayName)
-                                  .join(", "),
+                          activeProjectScopeGroup
+                            ? gt("Project group: {group}", {
+                                group: activeProjectScopeGroup.group.name,
                               })
-                            : gt("Projects")
+                            : scopedProjectGroups.length > 0
+                              ? gt("Projects: {projects}", {
+                                  projects: scopedProjectGroups
+                                    .map((project) => project.displayName)
+                                    .join(", "),
+                                })
+                              : gt("Projects")
                         }
                       />
                     }
@@ -3259,6 +3307,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         }
                         const scopeKey = highlightedProjectScopeKeyRef.current;
                         const project = scopeKey ? projectGroupByScopeKey.get(scopeKey) : null;
+                        const scopeGroup = scopeKey
+                          ? projectScopeGroupByItemValue.get(scopeKey)
+                          : undefined;
                         // The thread pin shortcut pins the highlighted project here.
                         if (
                           project &&
@@ -3284,6 +3335,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           return;
                         }
                         if (project) handleProjectSettings(event, project);
+                        if (scopeGroup) {
+                          event.preventDefault();
+                          openProjectScopeGroupRename(scopeGroup);
+                        }
                       }}
                       onChange={(event) =>
                         dispatchProjectScopeMenu({
@@ -3296,7 +3351,30 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       <T>No matching projects.</T>
                     </ComboboxEmpty>
                     <ComboboxList aria-multiselectable>
-                      {(item: (typeof projectScopeItems)[number]) => {
+                      {(item: (typeof projectScopeMenuItems)[number]) => {
+                        if (item.value === SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE) {
+                          return <SaveProjectScopeGroupItem key={item.value} item={item} />;
+                        }
+                        const scopeGroup = projectScopeGroupByItemValue.get(item.value);
+                        if (scopeGroup) {
+                          return (
+                            <ProjectScopeGroupItem
+                              key={item.value}
+                              item={item}
+                              projectCount={scopeGroup.projectKeys.length}
+                              isActive={scopeGroup === activeProjectScopeGroup}
+                              onRename={() => openProjectScopeGroupRename(scopeGroup)}
+                              onDelete={() =>
+                                setSavedProjectScopeGroups(
+                                  deleteProjectScopeGroup(
+                                    savedProjectScopeGroups,
+                                    scopeGroup.group.id,
+                                  ),
+                                )
+                              }
+                            />
+                          );
+                        }
                         if (item.value === ADD_PROJECT_SCOPE_ITEM_VALUE) {
                           return (
                             <ComboboxItem key={item.value} hideIndicator value={item}>

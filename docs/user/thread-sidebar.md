@@ -27,6 +27,7 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - **Drop files onto a thread** (web/desktop): Drag files from your computer onto any thread row to open it and attach them to its composer.
 - **Pin and reorder**: Pin a thread from its menu or drag threads between **Pinned**, **Active**, and **Settled** (or drag out of **Snoozed** to wake). On mobile, use **Arrange threads** or **Move up / Move down** in the thread menu. Custom order syncs across devices (requires an up-to-date server).
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
+- **Filter by project** (web/desktop): Click the project filter at the top of the sidebar and pick a project, or `Shift`-click to show several at once. With two or more selected, choose **Save selection as group…** to name the set; it then appears under the filter's groups and brings back the same projects with one click. Rename or delete a group from its row. Groups are saved on this device only and skip projects that are archived or no longer exist.
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
 ### Working section (beta)

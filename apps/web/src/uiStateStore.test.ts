@@ -8,6 +8,7 @@ import {
   parsePersistedState,
   PERSISTED_STATE_KEY,
   type PersistedUiState,
+  type SidebarProjectScopeGroup,
   persistState,
   reorderProjects,
   resolveProjectExpanded,
@@ -20,6 +21,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
+    sidebarProjectScopeGroups: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -118,6 +120,7 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarProjectScopeGroups: [],
       pullRequestMergeMethod: "merge",
     });
   });
@@ -205,6 +208,7 @@ describe("uiStateStore persistence", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
+      sidebarProjectScopeGroups: [],
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({
@@ -221,6 +225,27 @@ describe("uiStateStore persistence", () => {
     ) as PersistedUiState;
 
     expect(parsePersistedState(persisted).sidebarProjectScopeKeys).toEqual(keys);
+  });
+
+  it("restores saved project groups and drops malformed ones", () => {
+    const work = { id: "work", name: "Work", projectKeys: ["acme-api", "acme-web"] };
+    persistState(makeUiState({ sidebarProjectScopeGroups: [work] }));
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+
+    expect(parsePersistedState(persisted).sidebarProjectScopeGroups).toEqual([work]);
+    expect(
+      parsePersistedState({
+        sidebarProjectScopeGroups: [
+          work,
+          { ...work, name: "Duplicate id" },
+          { id: "blank", name: "  ", projectKeys: ["acme-api"] },
+          { id: "bad-keys", name: " Side ", projectKeys: ["side-project", 3, ""] },
+          "not-a-group",
+        ] as unknown as SidebarProjectScopeGroup[],
+      }).sidebarProjectScopeGroups,
+    ).toEqual([work, { id: "bad-keys", name: "Side", projectKeys: ["side-project"] }]);
   });
 
   it("keeps a single-project scope readable by older clients", () => {

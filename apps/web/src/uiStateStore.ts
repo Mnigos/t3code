@@ -28,13 +28,22 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
+  sidebarProjectScopeGroups?: SidebarProjectScopeGroup[];
   pullRequestMergeMethod?: string;
+}
+
+/** A named project filter selection, saved on this device only. */
+export interface SidebarProjectScopeGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly projectKeys: readonly string[];
 }
 
 export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
+  sidebarProjectScopeGroups: readonly SidebarProjectScopeGroup[];
 }
 
 export interface UiThreadState {
@@ -56,6 +65,7 @@ const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
+  sidebarProjectScopeGroups: [],
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -93,6 +103,21 @@ function sanitizeBooleanRecord(value: unknown): Record<string, boolean> {
 
 function sanitizeOptionalKey(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function sanitizeProjectScopeGroups(value: unknown): SidebarProjectScopeGroup[] {
+  if (!Array.isArray(value)) return [];
+  const seenIds = new Set<string>();
+  return value.flatMap((entry): SidebarProjectScopeGroup[] => {
+    if (!entry || typeof entry !== "object") return [];
+    const { id, name, projectKeys } = entry as Partial<
+      Record<keyof SidebarProjectScopeGroup, unknown>
+    >;
+    if (typeof id !== "string" || id.length === 0 || seenIds.has(id)) return [];
+    if (typeof name !== "string" || name.trim().length === 0) return [];
+    seenIds.add(id);
+    return [{ id, name: name.trim(), projectKeys: sanitizeStringArray(projectKeys) }];
+  });
 }
 
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
@@ -144,6 +169,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
     ),
+    sidebarProjectScopeGroups: sanitizeProjectScopeGroups(parsed.sidebarProjectScopeGroups),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -190,6 +216,7 @@ export function persistState(state: UiState): void {
           state.sidebarProjectScopeKeys.length === 1
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
+        sidebarProjectScopeGroups: [...state.sidebarProjectScopeGroups],
         pullRequestMergeMethod: state.pullRequestMergeMethod,
       } satisfies PersistedUiState),
     );
@@ -365,6 +392,7 @@ interface UiStateStore extends UiState {
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
+  setSidebarProjectScopeGroups: (groups: readonly SidebarProjectScopeGroup[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
@@ -384,6 +412,12 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
+  setSidebarProjectScopeGroups: (groups) =>
+    set((state) =>
+      state.sidebarProjectScopeGroups === groups
+        ? state
+        : { ...state, sidebarProjectScopeGroups: groups },
+    ),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),

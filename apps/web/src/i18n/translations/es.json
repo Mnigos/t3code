@@ -13278,5 +13278,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Buscando pull requests} completed {Se buscaron pull requests} failed {No se pudieron buscar pull requests} declined {Se rechazó la búsqueda de pull requests} stopped {Se detuvo la búsqueda de pull requests} other {Buscando pull requests}}",
   "0ab16faca23d31b4": "Adjuntar al chat",
   "5fa1bf9356566f49": "Abre el chat del que procede esta captura e inténtalo de nuevo.",
-  "fe58cbefbe807434": "Reintenta o elimina las cargas de archivos fallidas antes de guardar este prompt"
+  "fe58cbefbe807434": "Reintenta o elimina las cargas de archivos fallidas antes de guardar este prompt",
+  "303723730671d47f": "Escribe un nombre para este grupo.",
+  "20acb4ee219cb14f": "Ya existe un grupo con este nombre.",
+  "f2488fffb8e2b070": "Guardar selección como grupo…",
+  "21f004cd2bb7d98a": "Grupo de proyectos: {group}",
+  "5b45aabc0bb871d4": "Renombrar el grupo {group}",
+  "602021926efb3012": "Eliminar el grupo {group}",
+  "d939475f051fd766": "Trabajo",
+  "d4e5e2f92fc51ec5": "Renombrar grupo de proyectos",
+  "85e6b13f6a800a0f": "Guardar grupo de proyectos",
+  "6e9dc076ac268371": "Un grupo filtra la barra lateral a sus proyectos con un clic. Se guarda en este dispositivo.",
+  "e4c8d8802467786c": "Nombre del grupo",
+  "e855123e90238a4d": "Eliminar grupo"
 }

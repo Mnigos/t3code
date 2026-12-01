@@ -13291,5 +13291,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Searching pull requests} completed {Searched pull requests} failed {Failed to search pull requests} declined {Declined to search pull requests} stopped {Stopped searching pull requests} other {Searching pull requests}}",
   "0ab16faca23d31b4": "Attach to chat",
   "5fa1bf9356566f49": "Open the chat this capture came from and try again.",
-  "fe58cbefbe807434": "Retry or remove failed file uploads before stashing this prompt"
+  "fe58cbefbe807434": "Retry or remove failed file uploads before stashing this prompt",
+  "303723730671d47f": "Enter a name for this group.",
+  "20acb4ee219cb14f": "A group with this name already exists.",
+  "f2488fffb8e2b070": "Save selection as group…",
+  "21f004cd2bb7d98a": "Project group: {group}",
+  "5b45aabc0bb871d4": "Rename group {group}",
+  "602021926efb3012": "Delete group {group}",
+  "d939475f051fd766": "Work",
+  "d4e5e2f92fc51ec5": "Rename project group",
+  "85e6b13f6a800a0f": "Save project group",
+  "6e9dc076ac268371": "A group filters the sidebar to its projects with one click. It is saved on this device.",
+  "e4c8d8802467786c": "Group name",
+  "e855123e90238a4d": "Delete group"
 }

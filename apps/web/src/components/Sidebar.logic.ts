@@ -50,7 +50,7 @@ import { THREAD_STATUS_TEXT } from "@t3tools/client-runtime/state/thread-activit
 import { observeIntersection } from "../lib/observeIntersection";
 import { deadlineAfter, deadlineStore, type ClockStore } from "@t3tools/client-runtime/clock";
 import { useDeadlinePassed } from "../hooks/useDeadline";
-import { legacyProjectCwdPreferenceKey } from "../uiStateStore";
+import { legacyProjectCwdPreferenceKey, type SidebarProjectScopeGroup } from "../uiStateStore";
 import { isElectron } from "../env";
 import { shouldShowThreadJumpHintsForModifiers } from "../keybindings";
 import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/terminalFocus";
@@ -1221,8 +1221,105 @@ export function filterSidebarProjectScopeItems<TItem extends { readonly value: s
     (item) =>
       item.value !== "all" &&
       item.value !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
+      item.value !== SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE &&
       input.matches(item, query),
   );
+}
+
+export const SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE = "save-project-group";
+export const PROJECT_SCOPE_GROUP_NAME_MAX_LENGTH = 80;
+
+export interface ProjectScopeGroupEntry {
+  readonly group: SidebarProjectScopeGroup;
+  /** The group's projects that are still open, in the filter's own keys. */
+  readonly projectKeys: readonly string[];
+  readonly itemValue: string;
+}
+
+/** Saved groups with only their open projects; a group with none left is not listed. */
+export function resolveProjectScopeGroupEntries(
+  groups: readonly SidebarProjectScopeGroup[],
+  resolveOpenKeys: (keys: readonly string[]) => readonly string[],
+): ProjectScopeGroupEntry[] {
+  return groups.flatMap((group) => {
+    const projectKeys = resolveOpenKeys(group.projectKeys);
+    return projectKeys.length === 0
+      ? []
+      : [{ group, projectKeys, itemValue: `project-group:${group.id}` }];
+  });
+}
+
+/** The group whose open projects are exactly the filtered projects. */
+export function findActiveProjectScopeGroup(
+  entries: readonly ProjectScopeGroupEntry[],
+  scopeKeys: readonly string[],
+): ProjectScopeGroupEntry | null {
+  if (scopeKeys.length === 0) return null;
+  const scope = new Set(scopeKeys);
+  return (
+    entries.find(
+      (entry) =>
+        entry.projectKeys.length === scope.size && entry.projectKeys.every((key) => scope.has(key)),
+    ) ?? null
+  );
+}
+
+export function canSaveProjectScopeGroup(
+  scopeKeys: readonly string[],
+  activeGroup: ProjectScopeGroupEntry | null,
+): boolean {
+  return scopeKeys.length >= 2 && activeGroup === null;
+}
+
+/** Puts saved groups and the save action right after "All projects". */
+export function withProjectScopeGroupItems<TItem extends { readonly value: string }>(
+  items: readonly TItem[],
+  groupItems: readonly TItem[],
+): TItem[] {
+  const index = items.findIndex((item) => item.value === "all") + 1;
+  return [...items.slice(0, index), ...groupItems, ...items.slice(index)];
+}
+
+export function projectScopeGroupNameError(
+  name: string,
+  groups: readonly SidebarProjectScopeGroup[],
+  editingId?: string,
+  resolve: MessageResolver = m,
+): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return resolve(msg("Enter a name for this group."));
+  if (trimmed.length > PROJECT_SCOPE_GROUP_NAME_MAX_LENGTH) {
+    return resolve(
+      msg("Use {max} characters or fewer.", { max: PROJECT_SCOPE_GROUP_NAME_MAX_LENGTH }),
+    );
+  }
+  return groups.some(
+    (group) => group.id !== editingId && group.name.toLowerCase() === trimmed.toLowerCase(),
+  )
+    ? resolve(msg("A group with this name already exists."))
+    : null;
+}
+
+export function saveProjectScopeGroup(
+  groups: readonly SidebarProjectScopeGroup[],
+  group: SidebarProjectScopeGroup,
+): SidebarProjectScopeGroup[] {
+  return [...groups, { ...group, name: group.name.trim() }];
+}
+
+export function renameProjectScopeGroup(
+  groups: readonly SidebarProjectScopeGroup[],
+  id: string,
+  name: string,
+): SidebarProjectScopeGroup[] {
+  return groups.map((group) => (group.id === id ? { ...group, name: name.trim() } : group));
+}
+
+export function deleteProjectScopeGroup(
+  groups: readonly SidebarProjectScopeGroup[],
+  id: string,
+): SidebarProjectScopeGroup[] {
+  return groups.filter((group) => group.id !== id);
 }
 
 interface SidebarProjectScopeMenuState {

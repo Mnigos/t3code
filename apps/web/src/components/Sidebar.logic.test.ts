@@ -8,7 +8,16 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import {
   ADD_PROJECT_SCOPE_ITEM_VALUE,
+  canSaveProjectScopeGroup,
+  deleteProjectScopeGroup,
   filterSidebarProjectScopeItems,
+  findActiveProjectScopeGroup,
+  projectScopeGroupNameError,
+  renameProjectScopeGroup,
+  resolveProjectScopeGroupEntries,
+  SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE,
+  saveProjectScopeGroup,
+  withProjectScopeGroupItems,
   filterSidebarV2VisibleThreads,
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
@@ -1898,6 +1907,87 @@ describe("filterSidebarProjectScopeItems", () => {
 
     expect(filter("")).toEqual([ADD_PROJECT_SCOPE_ITEM_VALUE, "all", "p1"]);
     expect(filter("project")).toEqual(["p1"]);
+  });
+});
+
+describe("project scope groups", () => {
+  const work = { id: "work", name: "Work", projectKeys: ["acme-api", "acme-web", "gone"] };
+  const side = { id: "side", name: "Side", projectKeys: ["side-project"] };
+  const openKeys = new Set(["acme-api", "acme-web", "side-project"]);
+  const resolveOpen = (keys: readonly string[]) => keys.filter((key) => openKeys.has(key));
+
+  it("saves, renames, and deletes groups by id", () => {
+    const saved = saveProjectScopeGroup([work], { ...side, name: "  Side  " });
+    expect(saved).toEqual([work, side]);
+    expect(renameProjectScopeGroup(saved, "side", " Hobby ")).toEqual([
+      work,
+      { ...side, name: "Hobby" },
+    ]);
+    expect(deleteProjectScopeGroup(saved, "work")).toEqual([side]);
+  });
+
+  it("skips missing projects and hides a group with none left open", () => {
+    const entries = resolveProjectScopeGroupEntries(
+      [work, side, { id: "stale", name: "Stale", projectKeys: ["gone"] }],
+      resolveOpen,
+    );
+    expect(entries.map((entry) => [entry.group.id, entry.projectKeys])).toEqual([
+      ["work", ["acme-api", "acme-web"]],
+      ["side", ["side-project"]],
+    ]);
+  });
+
+  it("marks the group whose open projects equal the scope, in any order", () => {
+    const entries = resolveProjectScopeGroupEntries([work, side], resolveOpen);
+    expect(findActiveProjectScopeGroup(entries, ["acme-web", "acme-api"])?.group.id).toBe("work");
+    expect(findActiveProjectScopeGroup(entries, ["acme-api"])).toBeNull();
+    expect(findActiveProjectScopeGroup(entries, [])).toBeNull();
+  });
+
+  it("offers saving only for an unsaved selection of two or more projects", () => {
+    const entries = resolveProjectScopeGroupEntries([work], resolveOpen);
+    const canSave = (keys: string[]) =>
+      canSaveProjectScopeGroup(keys, findActiveProjectScopeGroup(entries, keys));
+    expect(canSave(["acme-api"])).toBe(false);
+    expect(canSave(["acme-api", "acme-web"])).toBe(false);
+    expect(canSave(["acme-api", "side-project"])).toBe(true);
+  });
+
+  it("requires a trimmed, unique name", () => {
+    expect(projectScopeGroupNameError("   ", [work])).toBe("Enter a name for this group.");
+    expect(projectScopeGroupNameError(" work ", [work])).toBe(
+      "A group with this name already exists.",
+    );
+    expect(projectScopeGroupNameError("WORK", [work], "work")).toBeNull();
+    expect(projectScopeGroupNameError("x".repeat(81), [])).toBe("Use 80 characters or fewer.");
+  });
+
+  it("lists groups after All projects and hides the save action while searching", () => {
+    const items = withProjectScopeGroupItems(
+      [
+        { value: ADD_PROJECT_SCOPE_ITEM_VALUE, label: "Add project" },
+        { value: "all", label: "All projects" },
+        { value: "acme-api", label: "acme-api" },
+      ],
+      [
+        { value: "project-group:work", label: "Work" },
+        { value: SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE, label: "Save selection as group…" },
+      ],
+    );
+    expect(items.map((item) => item.value)).toEqual([
+      ADD_PROJECT_SCOPE_ITEM_VALUE,
+      "all",
+      "project-group:work",
+      SAVE_PROJECT_SCOPE_GROUP_ITEM_VALUE,
+      "acme-api",
+    ]);
+    expect(
+      filterSidebarProjectScopeItems({
+        items,
+        query: "o",
+        matches: (item, q) => item.label.toLowerCase().includes(q),
+      }).map((item) => item.value),
+    ).toEqual(["project-group:work"]);
   });
 });
 

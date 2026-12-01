@@ -13291,5 +13291,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Wyszukiwanie pull requestów} completed {Wyszukano pull requesty} failed {Nie udało się wyszukać pull requestów} declined {Odrzucono wyszukiwanie pull requestów} stopped {Przerwano wyszukiwanie pull requestów} other {Wyszukiwanie pull requestów}}",
   "0ab16faca23d31b4": "Załącz do czatu",
   "5fa1bf9356566f49": "Otwórz czat, z którego pochodzi ten zrzut ekranu lub nagranie, i spróbuj ponownie.",
-  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu"
+  "fe58cbefbe807434": "Ponów albo usuń nieudane przesyłanie plików przed odłożeniem tego promptu",
+  "303723730671d47f": "Wpisz nazwę tej grupy.",
+  "20acb4ee219cb14f": "Grupa o tej nazwie już istnieje.",
+  "f2488fffb8e2b070": "Zapisz zaznaczenie jako grupę…",
+  "21f004cd2bb7d98a": "Grupa projektów: {group}",
+  "5b45aabc0bb871d4": "Zmień nazwę grupy {group}",
+  "602021926efb3012": "Usuń grupę {group}",
+  "d939475f051fd766": "Praca",
+  "d4e5e2f92fc51ec5": "Zmień nazwę grupy projektów",
+  "85e6b13f6a800a0f": "Zapisz grupę projektów",
+  "6e9dc076ac268371": "Grupa jednym kliknięciem zawęża pasek boczny do swoich projektów. Jest zapisywana na tym urządzeniu.",
+  "e4c8d8802467786c": "Nazwa grupy",
+  "e855123e90238a4d": "Usuń grupę"
 }

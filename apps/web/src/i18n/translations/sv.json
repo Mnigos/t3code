@@ -13290,5 +13290,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Söker efter pull requests} completed {Sökte efter pull requests} failed {Det gick inte att söka efter pull requests} declined {Sökning efter pull requests nekades} stopped {Sökning efter pull requests stoppades} other {Söker efter pull requests}}",
   "0ab16faca23d31b4": "Bifoga i chatten",
   "5fa1bf9356566f49": "Öppna chatten som den här skärmbilden eller inspelningen kommer från och försök igen.",
-  "fe58cbefbe807434": "Försök igen eller ta bort misslyckade filuppladdningar innan du sparar denna prompt"
+  "fe58cbefbe807434": "Försök igen eller ta bort misslyckade filuppladdningar innan du sparar denna prompt",
+  "303723730671d47f": "Ange ett namn för gruppen.",
+  "20acb4ee219cb14f": "Det finns redan en grupp med det här namnet.",
+  "f2488fffb8e2b070": "Spara urvalet som grupp…",
+  "21f004cd2bb7d98a": "Projektgrupp: {group}",
+  "5b45aabc0bb871d4": "Byt namn på gruppen {group}",
+  "602021926efb3012": "Ta bort gruppen {group}",
+  "d939475f051fd766": "Jobb",
+  "d4e5e2f92fc51ec5": "Byt namn på projektgrupp",
+  "85e6b13f6a800a0f": "Spara projektgrupp",
+  "6e9dc076ac268371": "En grupp filtrerar sidofältet till sina projekt med ett klick. Den sparas på den här enheten.",
+  "e4c8d8802467786c": "Gruppnamn",
+  "e855123e90238a4d": "Ta bort grupp"
 }

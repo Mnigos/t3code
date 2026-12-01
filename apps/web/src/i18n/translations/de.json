@@ -13283,5 +13283,17 @@
   "f0dd2a6ab5be5bf0": "{status, select, inProgress {Pull Requests werden gesucht} completed {Pull Requests gesucht} failed {Suche nach Pull Requests fehlgeschlagen} declined {Suche nach Pull Requests abgelehnt} stopped {Suche nach Pull Requests beendet} other {Pull Requests werden gesucht}}",
   "0ab16faca23d31b4": "An Chat anhängen",
   "5fa1bf9356566f49": "Öffne den Chat, aus dem diese Aufnahme stammt, und versuche es erneut.",
-  "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst"
+  "fe58cbefbe807434": "Versuche fehlgeschlagene Datei-Uploads erneut oder entferne sie, bevor du diesen Prompt ablegst",
+  "303723730671d47f": "Gib einen Namen für diese Gruppe ein.",
+  "20acb4ee219cb14f": "Eine Gruppe mit diesem Namen gibt es bereits.",
+  "f2488fffb8e2b070": "Auswahl als Gruppe speichern…",
+  "21f004cd2bb7d98a": "Projektgruppe: {group}",
+  "5b45aabc0bb871d4": "Gruppe {group} umbenennen",
+  "602021926efb3012": "Gruppe {group} löschen",
+  "d939475f051fd766": "Arbeit",
+  "d4e5e2f92fc51ec5": "Projektgruppe umbenennen",
+  "85e6b13f6a800a0f": "Projektgruppe speichern",
+  "6e9dc076ac268371": "Eine Gruppe filtert die Seitenleiste mit einem Klick auf ihre Projekte. Sie wird auf diesem Gerät gespeichert.",
+  "e4c8d8802467786c": "Gruppenname",
+  "e855123e90238a4d": "Gruppe löschen"
 }
